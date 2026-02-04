@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>一份特别的信</title>
+       <style>
+        :root {
+            --bg-color: #D3D3D3;
+            --envelope-color: #4682B4;
+            --envelope-flap-color: #EEE8AA;
+            --paper-color: #ffffff;
+            --text-color: #696969;
+            --font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+            overflow: hidden;
+        }
+
+        #music-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            font-size: 24px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .envelope-wrapper {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            cursor: pointer;
+            perspective: 1000px;
+        }
+
+        /* 信封后背 */
+        .envelope-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: var(--envelope-flap-color);
+            border-radius: 0 0 5px 5px;
+            z-index: 1;
+        }
+
+        /* 信封翻盖 */
+        .flap {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--envelope-color);
+            clip-path: polygon(0 0, 50% 55%, 100% 0);
+            z-index: 5; /* 初始遮盖在最上层 */
+            transform-origin: top;
+            transition: transform 0.5s ease;
+        }
+
+        /* 信封正面遮罩（左右和下方） */
+        .envelope-front {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 4; /* 保证在信纸之上，翻盖之下 */
+        }
+        .envelope-front::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: var(--envelope-color);
+            clip-path: polygon(0 0, 50% 50%, 0 100%);
+        }
+        .envelope-front::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: var(--envelope-color);
+            clip-path: polygon(100% 0, 50% 50%, 100% 100%);
+        }
+        .front-bottom {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--envelope-flap-color);
+            clip-path: polygon(0 100%, 50% 45%, 100% 100%);
+            z-index: 4;
+        }
+
+        /* 信纸 */
+        .paper {
+            position: absolute;
+            width: 270px;
+            height: 180px;
+            left: 15px;
+            bottom: 10px;
+            background-color: var(--paper-color);
+            /* 纸张肌理 */
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+                url('https://www.transparenttextures.com/patterns/felt.png'); 
+            z-index: 2; /* 初始夹在前后盖中间 */
+            padding: 20px;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 2px;
+            box-shadow: 0 1px 10px rgba(0,0,0,0.1);
+            
+            /* 关键点：初始完全隐藏 */
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px); 
+        }
+
+        .text-content {
+            height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            font-family: var(--font-family);
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--text-color);
+            scrollbar-width: none;
+        }
+        .text-content::-webkit-scrollbar { display: none; }
+
+        /* 展开动画逻辑 */
+        .envelope-wrapper.open .flap {
+            transform: rotateX(180deg);
+            z-index: 1; /* 翻开后降低层级，不挡住升起的信纸 */
+        }
+
+        .envelope-wrapper.open .paper {
+            opacity: 1;
+            visibility: visible;
+            height: 300px; /* 展开高度 */
+            transform: translateY(-120px); /* 向上滑出 */
+            transition-delay: 0.4s; /* 等待翻盖打开 */
+            z-index: 6; /* 升起后位于所有层级之上 */
+        }
+
+        /* 提示词 */
+        .hint {
+            position: absolute;
+            bottom: -60px;
+            width: 100%;
+            text-align: center;
+            color: #8a7d6a;
+            font-size: 14px;
+            animation: breathe 2s infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <div id="music-btn">🎵</div>
+
+    <div class="envelope-wrapper" id="envelope">
+        <div class="envelope-back"></div>
+        <div class="flap"></div>
+        <div class="envelope-front"></div>
+        <div class="front-bottom"></div>
+        
+        <div class="paper">
+            <div class="text-content">
+                亲爱的朋友：<br><br>
+                这次修正了信纸“偷跑”的问题。现在它会乖乖躲在信封里，等你点击开启的那一刻才会升起。<br><br>
+                这就是编程的魅力，不断调试直到完美。就像这封信，虽然只是简单的代码，但也承载着细腻的心意。<br><br>
+                为了更好的体验，建议你在 iOS 上使用 Safari 浏览器打开。你会发现当信纸滑出时，那种物理的节奏感非常舒爽。<br><br>
+                （文字下方没有横线，背景是淡淡的毡纸肌理，这就是你想要的真实感。）<br><br>
+                祝一切顺遂。<br><br>
+                你的朋友<br>
+                2026年2月4日
+            </div>
+        </div>
+        <div class="hint">点击信封开启</div>
+    </div>
+
+    <script>
+        const envelope = document.getElementById('envelope');
+        const bgm = document.getElementById('bgm');
+        const musicBtn = document.getElementById('music-btn');
+        let isOpened = false;
+
+        envelope.addEventListener('click', function() {
+            if (!isOpened) {
+                this.classList.add('open');
+                bgm.play().catch(() => {});
+                document.querySelector('.hint').style.opacity = '0';
+                isOpened = true;
+            }
+        });
+
+        musicBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (bgm.paused) {
+                bgm.play();
+                musicBtn.style.opacity = "1";
+            } else {
+                bgm.pause();
+                musicBtn.style.opacity = "0.6";
+            }
+        });
+
+        // 兼容 iOS
+        document.addEventListener('touchstart', function() {}, false);
+    </script>
+</body>
+</html>
